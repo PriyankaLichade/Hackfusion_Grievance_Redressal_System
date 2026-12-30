@@ -1,0 +1,357 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Total dataset records: 800
+Eligible non-sensitive records: 673
+
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]
+Loading weights:  10%|Γûë         | 19/199 [00:00<00:00, 186.05it/s]
+Loading weights:  23%|ΓûêΓûêΓûÄ       | 46/199 [00:00<00:00, 231.04it/s]
+Loading weights: 100%|ΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûê| 199/199 [00:00<00:00, 780.44it/s]
+
+Generating historical case embeddings...
+
+Batches:   0%|          | 0/22 [00:00<?, ?it/s]
+Batches:   5%|Γûì         | 1/22 [00:00<00:11,  1.83it/s]
+Batches:   9%|Γûë         | 2/22 [00:01<00:10,  1.87it/s]
+Batches:  14%|ΓûêΓûÄ        | 3/22 [00:01<00:09,  1.93it/s]
+Batches:  18%|ΓûêΓûè        | 4/22 [00:02<00:09,  1.95it/s]
+Batches:  23%|ΓûêΓûêΓûÄ       | 5/22 [00:02<00:08,  1.94it/s]
+Batches:  27%|ΓûêΓûêΓûï       | 6/22 [00:03<00:08,  1.96it/s]
+Batches:  32%|ΓûêΓûêΓûêΓûÅ      | 7/22 [00:03<00:07,  1.93it/s]
+Batches:  36%|ΓûêΓûêΓûêΓûï      | 8/22 [00:04<00:07,  1.94it/s]
+Batches:  41%|ΓûêΓûêΓûêΓûê      | 9/22 [00:04<00:06,  1.95it/s]
+Batches:  45%|ΓûêΓûêΓûêΓûêΓûî     | 10/22 [00:05<00:06,  1.95it/s]
+Batches:  50%|ΓûêΓûêΓûêΓûêΓûê     | 11/22 [00:05<00:05,  2.04it/s]
+Batches:  55%|ΓûêΓûêΓûêΓûêΓûêΓûì    | 12/22 [00:06<00:05,  1.94it/s]
+Batches:  59%|ΓûêΓûêΓûêΓûêΓûêΓûë    | 13/22 [00:06<00:04,  1.96it/s]
+Batches:  64%|ΓûêΓûêΓûêΓûêΓûêΓûêΓûÄ   | 14/22 [00:07<00:03,  2.01it/s]
+Batches:  68%|ΓûêΓûêΓûêΓûêΓûêΓûêΓûè   | 15/22 [00:07<00:03,  1.99it/s]
+Batches:  73%|ΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÄ  | 16/22 [00:08<00:02,  2.04it/s]
+Batches:  77%|ΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûï  | 17/22 [00:08<00:02,  2.10it/s]
+Batches:  82%|ΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ | 18/22 [00:08<00:01,  2.18it/s]
+Batches:  86%|ΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûï | 19/22 [00:09<00:01,  2.27it/s]
+Batches:  91%|ΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûê | 20/22 [00:09<00:00,  2.34it/s]
+Batches:  95%|ΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûî| 21/22 [00:10<00:00,  1.83it/s]
+Batches: 100%|ΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûê| 22/22 [00:10<00:00,  2.06it/s]
+
+========== CATEGORY RETRIEVAL EVALUATION ==========
+
+-----------------------------------------------------------------
+Expected category: Water Supply
+Language: English
+Query: query: Water supply has been irregular for several days.
+First matching category rank: 1
+1. GRV-00605 | Water Supply | score=0.8596 | status=In Progress
+    Water supply has been irregular in Mudkhed Town for the last few days.
+2. GRV-00462 | Water Supply | score=0.8575 | status=Closed
+    Water supply has been irregular in Ardhapur Town for the last few days.
+3. GRV-00591 | Water Supply | score=0.8553 | status=In Progress
+    Water supply has been irregular in Malgund for the last few days.
+4. GRV-00328 | Water Supply | score=0.8553 | status=In Progress
+    Water supply has been irregular in Malgund for the last few days.
+5. GRV-00646 | Water Supply | score=0.8533 | status=Closed
+    Water supply has been irregular in Biloli Town for the last few days.
+
+-----------------------------------------------------------------
+Expected category: Water Supply
+Language: Hindi
+Query: query: αñ¬αñ┐αñ¢αñ▓αÑç αñòαñê αñªαñ┐αñ¿αÑïαñé αñ╕αÑç αñ¬αñ╛αñ¿αÑÇ αñòαÑÇ αñåαñ¬αÑéαñ░αÑìαññαñ┐ αñ¿αñ┐αñ»αñ«αñ┐αññ αñ¿αñ╣αÑÇαñé αñ╣αÑêαÑñ
+First matching category rank: 1
+1. GRV-00317 | Water Supply | score=0.9086 | status=In Progress
+    Water supply has been irregular in Wazirabad for the last few days.
+2. GRV-00605 | Water Supply | score=0.9081 | status=In Progress
+    Water supply has been irregular in Mudkhed Town for the last few days.
+3. GRV-00462 | Water Supply | score=0.9069 | status=Closed
+    Water supply has been irregular in Ardhapur Town for the last few days.
+4. GRV-00591 | Water Supply | score=0.9060 | status=In Progress
+    Water supply has been irregular in Malgund for the last few days.
+5. GRV-00328 | Water Supply | score=0.9060 | status=In Progress
+    Water supply has been irregular in Malgund for the last few days.
+
+-----------------------------------------------------------------
+Expected category: Water Supply
+Language: Marathi
+Query: query: αñùαÑçαñ▓αÑìαñ»αñ╛ αñòαñ╛αñ╣αÑÇ αñªαñ┐αñ╡αñ╕αñ╛αñéαñ¬αñ╛αñ╕αÑéαñ¿ αñ¬αñ╛αñúαÑÇαñ¬αÑüαñ░αñ╡αñáαñ╛ αñàαñ¿αñ┐αñ»αñ«αñ┐αññ αñåαñ╣αÑç.
+First matching category rank: 1
+1. GRV-00591 | Water Supply | score=0.9123 | status=In Progress
+    Water supply has been irregular in Malgund for the last few days.
+2. GRV-00328 | Water Supply | score=0.9123 | status=In Progress
+    Water supply has been irregular in Malgund for the last few days.
+3. GRV-00317 | Water Supply | score=0.9112 | status=In Progress
+    Water supply has been irregular in Wazirabad for the last few days.
+4. GRV-00042 | Water Supply | score=0.9091 | status=Resolved
+    Water supply has been irregular in Mughat for the last few days.
+5. GRV-00326 | Water Supply | score=0.9082 | status=Resolved
+    Water supply has been irregular in Rui for the last few days.
+
+-----------------------------------------------------------------
+Expected category: Sanitation and Waste
+Language: English
+Query: query: Garbage is accumulating in the public area.
+First matching category rank: 1
+1. GRV-00005 | Sanitation and Waste | score=0.8984 | status=Resolved
+    Litter is accumulating around the public area at Kinwat Town.
+2. GRV-00610 | Sanitation and Waste | score=0.8945 | status=Resolved
+    Litter is accumulating around the public area at Bhokar Town.
+3. GRV-00404 | Sanitation and Waste | score=0.8938 | status=Resolved
+    Litter is accumulating around the public area at Sonkhed.
+4. GRV-00209 | Sanitation and Waste | score=0.8935 | status=Submitted
+    Litter is accumulating around the public area at Biloli Town.
+5. GRV-00592 | Sanitation and Waste | score=0.8915 | status=Resolved
+    Litter is accumulating around the public area at Pathrad.
+
+-----------------------------------------------------------------
+Expected category: Sanitation and Waste
+Language: Hindi
+Query: query: αñ╕αñ╛αñ░αÑìαñ╡αñ£αñ¿αñ┐αñò αñ£αñùαñ╣ αñ¬αñ░ αñòαñÜαñ░αñ╛ αñ£αñ«αñ╛ αñ╣αÑï αñ░αñ╣αñ╛ αñ╣αÑêαÑñ
+First matching category rank: 1
+1. GRV-00404 | Sanitation and Waste | score=0.9056 | status=Resolved
+    Litter is accumulating around the public area at Sonkhed.
+2. GRV-00592 | Sanitation and Waste | score=0.9048 | status=Resolved
+    Litter is accumulating around the public area at Pathrad.
+3. GRV-00606 | Sanitation and Waste | score=0.9040 | status=Submitted
+    Litter is accumulating around the public area at Kinhi.
+4. GRV-00410 | Sanitation and Waste | score=0.9033 | status=Closed
+    Litter is accumulating around the public area at Takli.
+5. GRV-00427 | Sanitation and Waste | score=0.9033 | status=Closed
+    Litter is accumulating around the public area at Takli.
+
+-----------------------------------------------------------------
+Expected category: Sanitation and Waste
+Language: Marathi
+Query: query: αñ╕αñ╛αñ░αÑìαñ╡αñ£αñ¿αñ┐αñò αñáαñ┐αñòαñ╛αñúαÑÇ αñòαñÜαñ░αñ╛ αñ╕αñ╛αñÜαññ αñåαñ╣αÑç.
+First matching category rank: 1
+1. GRV-00404 | Sanitation and Waste | score=0.8848 | status=Resolved
+    Litter is accumulating around the public area at Sonkhed.
+2. GRV-00606 | Sanitation and Waste | score=0.8829 | status=Submitted
+    Litter is accumulating around the public area at Kinhi.
+3. GRV-00070 | Sanitation and Waste | score=0.8827 | status=Closed
+    Litter is accumulating around the public area at Pota.
+4. GRV-00592 | Sanitation and Waste | score=0.8823 | status=Resolved
+    Litter is accumulating around the public area at Pathrad.
+5. GRV-00427 | Sanitation and Waste | score=0.8815 | status=Closed
+    Litter is accumulating around the public area at Takli.
+
+-----------------------------------------------------------------
+Expected category: Drainage and Flooding
+Language: English
+Query: query: The roadside drain is blocked and water is stagnating.
+First matching category rank: 1
+1. GRV-00649 | Drainage and Flooding | score=0.9175 | status=Closed
+    The roadside drain near Lahan is blocked and water is stagnating.
+2. GRV-00013 | Drainage and Flooding | score=0.9164 | status=Closed
+    The roadside drain near Rui is blocked and water is stagnating.
+3. GRV-00401 | Drainage and Flooding | score=0.9120 | status=Closed
+    The roadside drain near Hanegaon is blocked and water is stagnating.
+4. GRV-00369 | Drainage and Flooding | score=0.9116 | status=In Progress
+    The roadside drain near Takli is blocked and water is stagnating.
+5. GRV-00521 | Drainage and Flooding | score=0.9115 | status=In Progress
+    The roadside drain near Barad is blocked and water is stagnating.
+
+-----------------------------------------------------------------
+Expected category: Drainage and Flooding
+Language: Hindi
+Query: query: αñ╕αñíαñ╝αñò αñòαñ┐αñ¿αñ╛αñ░αÑç αñ¿αñ╛αñ▓αÑÇ αñ¼αñéαñª αñ╣αÑê αñöαñ░ αñ¬αñ╛αñ¿αÑÇ αñ£αñ«αñ╛ αñ╣αÑï αñ░αñ╣αñ╛ αñ╣αÑêαÑñ
+First matching category rank: 1
+1. GRV-00401 | Drainage and Flooding | score=0.9028 | status=Closed
+    The roadside drain near Hanegaon is blocked and water is stagnating.
+2. GRV-00649 | Drainage and Flooding | score=0.9022 | status=Closed
+    The roadside drain near Lahan is blocked and water is stagnating.
+3. GRV-00636 | Drainage and Flooding | score=0.9014 | status=Closed
+    The roadside drain near Babulgaon is blocked and water is stagnating.
+4. GRV-00369 | Drainage and Flooding | score=0.8983 | status=In Progress
+    The roadside drain near Takli is blocked and water is stagnating.
+5. GRV-00521 | Drainage and Flooding | score=0.8983 | status=In Progress
+    The roadside drain near Barad is blocked and water is stagnating.
+
+-----------------------------------------------------------------
+Expected category: Drainage and Flooding
+Language: Marathi
+Query: query: αñ░αñ╕αÑìαññαÑìαñ»αñ╛αñÜαÑìαñ»αñ╛ αñòαñíαÑçαñ▓αñ╛ αñàαñ╕αñ▓αÑçαñ▓αÑÇ αñùαñƒαñ╛αñ░ αññαÑüαñéαñ¼αñ▓αÑÇ αñåαñ╣αÑç αñåαñúαñ┐ αñ¬αñ╛αñúαÑÇ αñ╕αñ╛αñÜαñ▓αÑç αñåαñ╣αÑç.
+First matching category rank: 2
+1. GRV-00412 | Roads and Infrastructure | score=0.8737 | status=Closed
+    The road surface near Kandhar Town is damaged after recent rain.
+2. GRV-00649 | Drainage and Flooding | score=0.8725 | status=Closed
+    The roadside drain near Lahan is blocked and water is stagnating.
+3. GRV-00363 | Roads and Infrastructure | score=0.8715 | status=In Progress
+    The road surface near Gunj is damaged after recent rain.
+4. GRV-00401 | Drainage and Flooding | score=0.8711 | status=Closed
+    The roadside drain near Hanegaon is blocked and water is stagnating.
+5. GRV-00521 | Drainage and Flooding | score=0.8709 | status=In Progress
+    The roadside drain near Barad is blocked and water is stagnating.
+
+-----------------------------------------------------------------
+Expected category: Roads and Infrastructure
+Language: English
+Query: query: The footpath is broken and difficult for pedestrians.
+First matching category rank: 1
+1. GRV-00620 | Roads and Infrastructure | score=0.9022 | status=In Progress
+    The footpath near Pimparkhed is broken and difficult for pedestrians to use.
+2. GRV-00497 | Roads and Infrastructure | score=0.9022 | status=In Progress
+    The footpath near Pimparkhed is broken and difficult for pedestrians to use.
+3. GRV-00033 | Roads and Infrastructure | score=0.8990 | status=Resolved
+    The footpath near Mudkhed Town is broken and difficult for pedestrians to use.
+4. GRV-00183 | Roads and Infrastructure | score=0.8956 | status=Closed
+    The footpath near Jamb is broken and difficult for pedestrians to use.
+5. GRV-00297 | Roads and Infrastructure | score=0.8951 | status=Closed
+    The footpath near Kinhi is broken and difficult for pedestrians to use.
+
+-----------------------------------------------------------------
+Expected category: Roads and Infrastructure
+Language: Hindi
+Query: query: αñ½αÑüαñƒαñ¬αñ╛αñÑ αñƒαÑéαñƒαñ╛ αñ╣αÑüαñå αñ╣αÑê αñöαñ░ αñ¬αÑêαñªαñ▓ αñÜαñ▓αñ¿αñ╛ αñ«αÑüαñ╢αÑìαñòαñ┐αñ▓ αñ╣αÑêαÑñ
+First matching category rank: 1
+1. GRV-00497 | Roads and Infrastructure | score=0.9102 | status=In Progress
+    The footpath near Pimparkhed is broken and difficult for pedestrians to use.
+2. GRV-00620 | Roads and Infrastructure | score=0.9102 | status=In Progress
+    The footpath near Pimparkhed is broken and difficult for pedestrians to use.
+3. GRV-00297 | Roads and Infrastructure | score=0.9091 | status=Closed
+    The footpath near Kinhi is broken and difficult for pedestrians to use.
+4. GRV-00757 | Roads and Infrastructure | score=0.9060 | status=Resolved
+    The footpath near Wai is broken and difficult for pedestrians to use.
+5. GRV-00033 | Roads and Infrastructure | score=0.9051 | status=Resolved
+    The footpath near Mudkhed Town is broken and difficult for pedestrians to use.
+
+-----------------------------------------------------------------
+Expected category: Roads and Infrastructure
+Language: Marathi
+Query: query: αñ¬αñªαñ¬αñÑ αññαÑüαñƒαñ▓αÑçαñ▓αñ╛ αñåαñ╣αÑç αñåαñúαñ┐ αñ¬αñ╛αñªαñÜαñ╛αñ▒αÑìαñ»αñ╛αñéαñ¿αñ╛ αñÜαñ╛αñ▓αñúαÑç αñòαñáαÑÇαñú αñåαñ╣αÑç.
+First matching category rank: 1
+1. GRV-00620 | Roads and Infrastructure | score=0.8779 | status=In Progress
+    The footpath near Pimparkhed is broken and difficult for pedestrians to use.
+2. GRV-00497 | Roads and Infrastructure | score=0.8779 | status=In Progress
+    The footpath near Pimparkhed is broken and difficult for pedestrians to use.
+3. GRV-00297 | Roads and Infrastructure | score=0.8759 | status=Closed
+    The footpath near Kinhi is broken and difficult for pedestrians to use.
+4. GRV-00757 | Roads and Infrastructure | score=0.8758 | status=Resolved
+    The footpath near Wai is broken and difficult for pedestrians to use.
+5. GRV-00728 | Roads and Infrastructure | score=0.8742 | status=Submitted
+    The footpath near Taroda is broken and difficult for pedestrians to use.
+
+-----------------------------------------------------------------
+Expected category: Street Lighting and Electricity
+Language: English
+Query: query: Streetlights on the lane are not working.
+First matching category rank: 1
+1. GRV-00633 | Street Lighting and Electricity | score=0.8992 | status=In Progress
+    Two streetlights on the lane near Degloor Town are switched off.
+2. GRV-00062 | Street Lighting and Electricity | score=0.8985 | status=Closed
+    Two streetlights on the lane near Sonkhed are switched off.
+3. GRV-00563 | Street Lighting and Electricity | score=0.8947 | status=Closed
+    Two streetlights on the lane near Himayatnagar Town are switched off.
+4. GRV-00249 | Street Lighting and Electricity | score=0.8943 | status=In Progress
+    Two streetlights on the lane near Kandhar Town are switched off.
+5. GRV-00358 | Street Lighting and Electricity | score=0.8943 | status=Closed
+    Two streetlights on the lane near Kandhar Town are switched off.
+
+-----------------------------------------------------------------
+Expected category: Street Lighting and Electricity
+Language: Hindi
+Query: query: αñùαñ▓αÑÇ αñòαÑÇ αñ╕αÑìαñƒαÑìαñ░αÑÇαñƒ αñ▓αñ╛αñçαñƒαÑçαñé αñ¼αñéαñª αñ╣αÑêαñéαÑñ
+First matching category rank: 1
+1. GRV-00090 | Street Lighting and Electricity | score=0.8634 | status=Resolved
+    The streetlight near Mukhed Town has not been working for several nights.
+2. GRV-00736 | Street Lighting and Electricity | score=0.8621 | status=Closed
+    Two streetlights on the lane near Gunj are switched off.
+3. GRV-00633 | Street Lighting and Electricity | score=0.8614 | status=In Progress
+    Two streetlights on the lane near Degloor Town are switched off.
+4. GRV-00423 | Street Lighting and Electricity | score=0.8611 | status=Resolved
+    The streetlight near Babulgaon has not been working for several nights.
+5. GRV-00567 | Street Lighting and Electricity | score=0.8609 | status=In Progress
+    Two streetlights on the lane near Wai are switched off.
+
+-----------------------------------------------------------------
+Expected category: Street Lighting and Electricity
+Language: Marathi
+Query: query: αñùαñ▓αÑìαñ▓αÑÇαññαÑÇαñ▓ αñ¬αñÑαñªαñ┐αñ╡αÑç αñ¼αñéαñª αñåαñ╣αÑçαññ.
+First matching category rank: >5
+1. GRV-00231 | Roads and Infrastructure | score=0.8482 | status=Closed
+    Tiles are loose on the footpath near Gunj.
+2. GRV-00711 | Roads and Infrastructure | score=0.8432 | status=Closed
+    Tiles are loose on the footpath near Malegaon.
+3. GRV-00665 | Roads and Infrastructure | score=0.8391 | status=In Progress
+    Tiles are loose on the footpath near Kinhi.
+4. GRV-00634 | Roads and Infrastructure | score=0.8380 | status=Submitted
+    Tiles are loose on the footpath near Pathrad.
+5. GRV-00704 | Roads and Infrastructure | score=0.8374 | status=Submitted
+    Tiles are loose on the footpath near Anjankhed.
+
+-----------------------------------------------------------------
+Expected category: Animal Husbandry
+Language: English
+Query: query: The scheduled veterinary visit did not happen.
+First matching category rank: 1
+1. GRV-00699 | Animal Husbandry | score=0.8582 | status=In Progress
+    The scheduled veterinary visit did not take place in Mukhed Town.
+2. GRV-00180 | Animal Husbandry | score=0.8557 | status=Resolved
+    The scheduled veterinary visit did not take place in Himayatnagar Town.
+3. GRV-00078 | Animal Husbandry | score=0.8546 | status=Resolved
+    The scheduled veterinary visit did not take place in Rui.
+4. GRV-00348 | Animal Husbandry | score=0.8541 | status=Closed
+    The scheduled veterinary visit did not take place in Malgund.
+5. GRV-00468 | Animal Husbandry | score=0.8541 | status=Closed
+    The scheduled veterinary visit did not take place in Malgund.
+
+-----------------------------------------------------------------
+Expected category: Animal Husbandry
+Language: Hindi
+Query: query: αñ¿αñ┐αñ░αÑìαñºαñ╛αñ░αñ┐αññ αñ¬αñ╢αÑü αñÜαñ┐αñòαñ┐αññαÑìαñ╕αñ╛ αñªαÑîαñ░αñ╛ αñ¿αñ╣αÑÇαñé αñ╣αÑüαñåαÑñ
+First matching category rank: 1
+1. GRV-00699 | Animal Husbandry | score=0.9022 | status=In Progress
+    The scheduled veterinary visit did not take place in Mukhed Town.
+2. GRV-00348 | Animal Husbandry | score=0.8980 | status=Closed
+    The scheduled veterinary visit did not take place in Malgund.
+3. GRV-00468 | Animal Husbandry | score=0.8980 | status=Closed
+    The scheduled veterinary visit did not take place in Malgund.
+4. GRV-00758 | Animal Husbandry | score=0.8973 | status=In Progress
+    The scheduled veterinary visit did not take place in Malegaon.
+5. GRV-00180 | Animal Husbandry | score=0.8970 | status=Resolved
+    The scheduled veterinary visit did not take place in Himayatnagar Town.
+
+-----------------------------------------------------------------
+Expected category: Animal Husbandry
+Language: Marathi
+Query: query: αñ¿αñ┐αñ»αÑïαñ£αñ┐αññ αñ¬αñ╢αÑüαñ╡αÑêαñªαÑìαñ»αñòαÑÇαñ» αñ¡αÑçαñƒ αñ¥αñ╛αñ▓αÑÇ αñ¿αñ╛αñ╣αÑÇ.
+First matching category rank: 1
+1. GRV-00699 | Animal Husbandry | score=0.8887 | status=In Progress
+    The scheduled veterinary visit did not take place in Mukhed Town.
+2. GRV-00348 | Animal Husbandry | score=0.8884 | status=Closed
+    The scheduled veterinary visit did not take place in Malgund.
+3. GRV-00468 | Animal Husbandry | score=0.8884 | status=Closed
+    The scheduled veterinary visit did not take place in Malgund.
+4. GRV-00758 | Animal Husbandry | score=0.8882 | status=In Progress
+    The scheduled veterinary visit did not take place in Malegaon.
+5. GRV-00432 | Animal Husbandry | score=0.8880 | status=Resolved
+    The scheduled veterinary visit did not take place in Barad.
+
+
+========== CATEGORY RETRIEVAL RESULTS ==========
+Total test queries: 18
+Category Hit@1: 0.8889
+Category Hit@3: 0.9444
+Category Hit@5: 0.9444
+Mean Reciprocal Rank: 0.9167
+
+========== LANGUAGE-WISE RESULTS ==========
+
+English (6 queries)
+Hit@1: 1.0000
+Hit@3: 1.0000
+Hit@5: 1.0000
+MRR: 1.0000
+
+Hindi (6 queries)
+Hit@1: 1.0000
+Hit@3: 1.0000
+Hit@5: 1.0000
+MRR: 1.0000
+
+Marathi (6 queries)
+Hit@1: 0.6667
+Hit@3: 0.8333
+Hit@5: 0.8333
+MRR: 0.7500
+
+Evaluation completed.
+Database records were not modified.
+Note: These are category-level retrieval metrics,
+not proof that every retrieved case is individually relevant.

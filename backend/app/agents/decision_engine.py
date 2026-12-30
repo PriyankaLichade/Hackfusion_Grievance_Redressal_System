@@ -154,6 +154,7 @@ def evaluate_grievance(
     structured: dict,
     category_confidence: float | None = None,
     confidence_calibrated: bool = False,
+    case_memory: dict | None = None,
 ) -> DecisionEvaluation:
     reason_codes: list[str] = []
     policy_flags: dict[str, Any] = {}
@@ -281,6 +282,17 @@ def evaluate_grievance(
         "provider": selected_provider()[0],
         "model": selected_provider()[1],
         "calibration_status": "not_established",
+        "case_memory": {
+            "available": bool(case_memory and case_memory.get("status") == "success"),
+            "status": case_memory.get("status") if case_memory else "not_requested",
+            "retrieved_count": case_memory.get("retrieved_count", 0) if case_memory else 0,
+            "model": case_memory.get("model") if case_memory else None,
+            "embedding_version": case_memory.get("embedding_version") if case_memory else None,
+            "failure_message": case_memory.get("message") if case_memory and case_memory.get("status") == "unavailable" else None,
+            "evidence": case_memory.get("evidence", []) if case_memory else [],
+            "decision_authority": False,
+            "similarity_is_probability": False,
+        },
     }
     return DecisionEvaluation(
         decision=decision,

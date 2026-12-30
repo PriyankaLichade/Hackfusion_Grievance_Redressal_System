@@ -97,6 +97,39 @@ class Agent2DecisionTests(unittest.TestCase):
         self.assertEqual(decision.readiness_score, 100)
         self.assertEqual(decision.evaluation["readiness_score_type"], "rule_based")
 
+    def test_case_memory_evidence_does_not_override_policy(self):
+        unavailable = {
+            "status": "unavailable",
+            "evidence": [],
+            "message": "Case memory unavailable.",
+        }
+        decision = evaluate_grievance(
+            "C005",
+            "V4",
+            structured(True),
+            case_memory=unavailable,
+        )
+        self.assertEqual(decision.decision, "HUMAN_REVIEW_REQUIRED")
+        self.assertTrue(decision.sensitive)
+        self.assertEqual(decision.evaluation["case_memory"]["status"], "unavailable")
+        self.assertFalse(decision.evaluation["case_memory"]["available"])
+
+    def test_case_memory_evidence_does_not_make_sensitive_auto_eligible(self):
+        evidence = {
+            "status": "success",
+            "retrieved_count": 5,
+            "evidence": [{"case_id": "GRV-00001", "resolution": "demo"}],
+        }
+        decision = evaluate_grievance(
+            "C005",
+            "V4",
+            structured(True),
+            case_memory=evidence,
+        )
+        self.assertEqual(decision.decision, "HUMAN_REVIEW_REQUIRED")
+        self.assertTrue(decision.sensitive)
+        self.assertFalse(decision.automated_processing_eligible)
+
 
 if __name__ == "__main__":
     unittest.main()

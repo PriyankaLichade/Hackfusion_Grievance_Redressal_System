@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.agents.decision_engine import evaluate_grievance, selected_provider
+from app.agents.case_memory.service import CaseMemoryService
 from app.agents.intake.agent import ConversationalIntakeAgent
 from app.auth import current_identity, get_db
 from app.models.grievance import AgentDecision, Grievance
@@ -38,6 +39,7 @@ def _decision_dict(row: AgentDecision) -> dict:
         "reason_codes": row.reason_codes_json,
         "created_at": row.created_at.isoformat(),
         "updated_at": row.updated_at.isoformat(),
+        "case_memory": row.evaluation_json.get("case_memory", {}) if row.evaluation_json else {},
     }
 
 
@@ -58,10 +60,12 @@ def evaluate(grievance_id: str, identity=Depends(current_identity), db: Session 
     existing = db.query(AgentDecision).filter(AgentDecision.grievance_id == grievance_id).first()
     if existing:
         return _decision_dict(existing)
+    case_memory = CaseMemoryService(db).retrieve(grievance.original_complaint, top_k=5)
     decision = evaluate_grievance(
         grievance.category_id,
         grievance.policy_version,
         grievance.structured_json,
+        case_memory=case_memory,
     )
     row = AgentDecision(
         grievance_id=grievance_id,
@@ -157,4 +161,23 @@ def evaluation_report(identity=Depends(current_identity), db: Session = Depends(
         "sensitive_invariant": "Sensitive grievances cannot be automatically closed.",
         "no_fake_metrics": True,
         "evaluation_status": "No labelled grievance dataset is available. Calibration and measured accuracy are not established.",
+        "case_memory_evaluation": {
+            "model": "intfloat/multilingual-e5-base",
+            "embedding_dimension": 768,
+            "embedding_version": "e5-base-v1",
+            "preliminary_18_query_results": {
+                "overall_hit_at_1": 0.8889,
+                "overall_hit_at_3": 0.9444,
+                "overall_hit_at_5": 0.9444,
+                "mrr": 0.9167,
+                "english_hit_at_1": 1.0,
+                "hindi_hit_at_1": 1.0,
+                "marathi_hit_at_1": 0.6667,
+                "sample_size": 18,
+                "category_level_only": True,
+                "not_production_accuracy": True,
+            },
+            "marathi_streetlight_query_rank": 72,
+            "status": "Preliminary category-level evaluation only.",
+        },
     }

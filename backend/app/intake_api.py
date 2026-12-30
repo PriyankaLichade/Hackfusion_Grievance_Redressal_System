@@ -13,6 +13,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.exc import IntegrityError
 
 from app.agents.intake.agent import ConversationalIntakeAgent
+from app.agents.case_memory.service import CaseMemoryService
 from app.agents.decision_engine import evaluate_grievance
 from app.auth import citizen_identity, get_db
 from app.models.grievance import AgentDecision, Attachment, Grievance, IntakeSession
@@ -796,10 +797,12 @@ def submit(session_id: str, citizen_id: str = Depends(citizen_identity), db: Ses
         handoff_json=deepcopy(handoff),
         status_history_json=[{"status": "Submitted", "timestamp": datetime.utcnow().isoformat()}],
     )
+    case_memory = CaseMemoryService(db).retrieve(state["original_complaint"], top_k=5)
     decision = evaluate_grievance(
         state["category_id"],
         state.get("policy_version", "V4"),
         state,
+        case_memory=case_memory,
     )
     decision_row = AgentDecision(
         grievance_id=grievance_id,
