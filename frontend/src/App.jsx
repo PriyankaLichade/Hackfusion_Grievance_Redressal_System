@@ -244,9 +244,96 @@ function OfficerDashboard({onLogout}) {
       {tab==="incidents"&&<IncidentManagement/>}
       {tab==="agents"&&<AgentIntelligence/>}
       {tab==="duplicates"&&<DuplicateDetection onOpenIncidents={()=>setTab("incidents")}/>}
-      {!["overview","grievances","incidents","agents","duplicates"].includes(tab)&&<Unavailable title={officerNav.find(x=>x[0]===tab)?.[1]}/>}
+      {tab==="sla"&&<Agent5Monitor/>}
+      {!["overview","grievances","incidents","agents","duplicates","sla"].includes(tab)&&<Unavailable title={officerNav.find(x=>x[0]===tab)?.[1]}/>}
     </main>
   </div>
+}
+
+function Agent5Monitor(){
+  const [data,setData]=useState(null);
+  const [error,setError]=useState("");
+  const [loading,setLoading]=useState(true);
+  const [busy,setBusy]=useState(false);
+  const [cycle,setCycle]=useState(null);
+  const [acknowledgementNote,setAcknowledgementNote]=useState("");
+  const [selectedAlert,setSelectedAlert]=useState(null);
+  const [alertDetail,setAlertDetail]=useState(null);
+  const [actionError,setActionError]=useState("");
+  const load=async()=>{
+    setLoading(true);setError("");
+    try{setData(await api("/agent5/monitor"));}
+    catch(e){setError(e.message);}
+    finally{setLoading(false);}
+  };
+  useEffect(()=>{load();},[]);
+  const run=async()=>{
+    setBusy(true);setActionError("");setCycle(null);
+    try{setCycle(await api("/agent5/monitor/run",{method:"POST",body:"{}"}));await load();}
+    catch(e){setActionError(e.message);}
+    finally{setBusy(false);}
+  };
+  const inspectAlert=async alertId=>{
+    setSelectedAlert(alertId);setAlertDetail(null);setActionError("");
+    try{setAlertDetail(await api(`/agent5/escalations/${encodeURIComponent(alertId)}`));}
+    catch(e){setActionError(e.message);}
+  };
+  const acknowledge=async()=>{
+    if(!selectedAlert)return;
+    setBusy(true);setActionError("");
+    try{
+      await api(`/agent5/escalations/${encodeURIComponent(selectedAlert)}/acknowledge`,{method:"POST",body:JSON.stringify({note:acknowledgementNote})});
+      setAcknowledgementNote("");await inspectAlert(selectedAlert);await load();
+    }catch(e){setActionError(e.message);}
+    finally{setBusy(false);}
+  };
+  const historical=data?.historical||{};
+  const quality=historical.quality||{};
+  const overall=historical.overall||{};
+  const summary=data?.summary||{};
+  const displayHours=value=>value===null||value===undefined?"Unavailable":`${Number(value).toLocaleString(undefined,{maximumFractionDigits:1})} h`;
+  return <div className="content">
+    <div className="agent5-heading"><div><h1>SLA & Escalation Monitor</h1><p className="muted">Statistical decision support for authorized officers. Predictions do not change grievance status or replace policy and human review.</p></div><div className="actions"><button disabled={loading||busy} onClick={run}>{busy?"Analyzing…":"Run monitoring cycle"}</button><button disabled={loading||busy} onClick={load}>Refresh</button></div></div>
+    {error&&<div className="alert error">{error}</div>}{actionError&&<div className="alert error">{actionError}</div>}
+    {loading&&!data?<div className="empty">Loading SLA monitoring data…</div>:data&&<>
+      {cycle&&<div className="panel agent5-cycle"><b>Monitoring cycle:</b> {cycle.status} · {cycle.considered??0} considered · {cycle.predicted??0} analyzed · {cycle.failed??0} unavailable{cycle.alerts_created_or_updated!==undefined?` · ${cycle.alerts_created_or_updated} alerts created or updated`:""}</div>}
+      <div className="agent5-notice"><AlertTriangle/><div><b>SYNTHETIC DEMO BASELINE</b><span>Historical metrics use {quality.eligible_records??0} privacy-eligible synthetic records; {quality.excluded_counts?.privacy_restricted_record??0} sensitive or identity-hiding records are excluded. This is not verified government performance, and breach estimates are not calibrated probabilities of an individual outcome.</span></div></div>
+      <div className="kpi-grid six">
+        <Kpi label="Active predictions" value={summary.predictions??0}/>
+        <Kpi label="Critical risk" value={summary.critical??0} color="red"/>
+        <Kpi label="High risk" value={summary.high??0} color="amber"/>
+        <Kpi label="Predicted breaches" value={summary.predicted_breaches??0} color="amber"/>
+        <Kpi label="Imminent / actual" value={`${summary.imminent_breaches??0} / ${summary.actual_breaches??0}`} color="red"/>
+        <Kpi label="Unacknowledged alerts" value={summary.unacknowledged_alerts??0}/>
+      </div>
+      <div className="panel agent5-history">
+        <h2>Historical SLA baseline</h2>
+        <div className="agent5-metrics">
+          <Info label="SLA compliance" value={overall.sla_compliance_percent===null||overall.sla_compliance_percent===undefined?"Unavailable":`${overall.sla_compliance_percent}% (${overall.resolved_within_sla??0}/${overall.eligible_resolved??0})`}/>
+          <Info label="Eligible completed cases" value={overall.eligible_resolved??0}/>
+          <Info label="Average resolution" value={displayHours(overall.average_resolution_hours)}/>
+          <Info label="Median resolution" value={displayHours(overall.median_resolution_hours)}/>
+          <Info label="P75 / P90 resolution" value={`${displayHours(overall.p75_resolution_hours)} / ${displayHours(overall.p90_resolution_hours)}`}/>
+          <Info label="Source data cutoff" value={quality.data_cutoff||"Unavailable"}/>
+        </div>
+        <p className="muted">Unresolved historical cases are excluded from completed-case compliance and treated as right-censored for survival estimates. Dataset policy version is not recorded per case; V1 SLA mapping is a source proxy.</p>
+      </div>
+      <div className="panel">
+        <h2>Open grievance risk queue</h2>
+        {data.predictions?.length?<div className="table-wrap"><table><thead><tr><th>Grievance</th><th>Department / category</th><th>Risk</th><th>SLA assessment</th><th>Remaining</th><th>Historical estimate</th><th>Supporting evidence / recommendation</th></tr></thead><tbody>{data.predictions.map(row=><tr key={row.grievance_id}><td>{row.grievance_id}<small className="agent5-subline">{row.submission_at?new Date(row.submission_at).toLocaleDateString():"Submission unavailable"}</small></td><td>{row.department||"Unassigned"}<small className="agent5-subline">{row.category||"Category unavailable"}</small></td><td><span className={`agent5-risk ${row.risk_level?.toLowerCase()||"unknown"}`}>{row.risk_level}</span></td><td>{row.breach_classification?.replaceAll("_"," ")||"Unavailable"}<small className="agent5-subline">Deadline: {row.sla_deadline?new Date(row.sla_deadline).toLocaleString():"Unavailable"}</small></td><td>{displayHours(row.remaining_hours)}</td><td>{row.conditional_breach_estimate===null||row.conditional_breach_estimate===undefined?"No estimate":`${(row.conditional_breach_estimate*100).toFixed(1)}%`}<small className="agent5-subline">{row.cohort_level||"No qualifying cohort"} · n={row.historical_sample_size}</small><small className="agent5-subline">Not a calibrated probability</small></td><td className="agent5-evidence">{row.explanation}<small className="agent5-subline">{row.data_reliability?.replaceAll("_"," ")}</small><small className="agent5-subline"><b>Recommended officer action:</b> {row.recommended_intervention}</small></td></tr>)}</tbody></table></div>:<div className="empty">No active grievance predictions are available. Run a monitoring cycle to analyze eligible open grievances.</div>}
+      </div>
+      <div className="two-col agent5-columns">
+        <div className="panel"><h2>Escalation alerts ({data.escalations?.length??0})</h2>{data.escalations?.length?data.escalations.map(alert=><article className="agent5-alert" key={alert.alert_id}><div className="agent5-alert-head"><b>{alert.grievance_id}</b><span className={`agent5-risk ${alert.risk_level?.toLowerCase()}`}>{alert.risk_level}</span></div><div>{alert.escalation_stage.replaceAll("_"," ")} · {alert.alert_type.replaceAll("_"," ")}</div><p>{alert.alert_reason}</p><small>Delivery: {alert.delivery_status} — {alert.delivery_note}</small><div className="actions"><button onClick={()=>inspectAlert(alert.alert_id)}>Inspect / acknowledge</button></div></article>):<div className="empty">No escalation alerts are recorded.</div>}
+          {alertDetail&&<div className="agent5-alert-detail"><h3>Alert history · {alertDetail.grievance_id}</h3><p>{alertDetail.recommendation}</p><label>Officer note<input value={acknowledgementNote} onChange={e=>setAcknowledgementNote(e.target.value)} maxLength={1000} placeholder="Optional acknowledgement note"/></label>{!alertDetail.acknowledged&&<button disabled={busy} onClick={acknowledge}>Acknowledge alert</button>}<ul>{alertDetail.history?.map((item,index)=><li key={`${item.created_at}-${index}`}>{new Date(item.created_at).toLocaleString()} · {item.event_type} · {item.delivery_status}{item.note?` — ${item.note}`:""}</li>)}</ul></div>}
+        </div>
+        <div className="panel"><h2>Recurring incident indicators</h2>{data.recurrence?.live_distinct_incidents?.length?data.recurrence.live_distinct_incidents.map((item,index)=><article className="agent5-alert" key={`${item.category}-${item.location}-${index}`}><b>{item.category} · {item.location}</b><div>{item.department} · {item.distinct_incidents} distinct Agent 4 incidents</div><div>Current / previous window: {item.current_period_incidents} / {item.previous_period_incidents} · {item.trend}</div><small>{item.evidence}</small></article>):<div className="empty">No live repeated root-incident patterns were found in the selected window.</div>}
+          {data.recurrence?.historical_report_patterns?.map((item,index)=><article className="agent5-alert" key={`history-${item.category}-${item.location}-${index}`}><b>{item.category} · {item.location}</b><div>{item.department} · {item.distinct_grievances} synthetic reports</div><small>Incident identifiers are unavailable in historical data, so these reports cannot be deduplicated into distinct events.</small></article>)}
+        </div>
+      </div>
+      <div className="panel"><h2>Department operational insights</h2>{data.department_insights?.length?<div className="table-wrap"><table><thead><tr><th>Department</th><th>Historical compliance</th><th>Current backlog</th><th>High / critical</th><th>Breaches</th><th>Insight</th></tr></thead><tbody>{data.department_insights.map(item=><tr key={item.department}><td>{item.department}</td><td>{item.historical_sla_compliance_percent===null?"Insufficient data":`${item.historical_sla_compliance_percent}% (n=${item.historical_denominator})`}</td><td>{item.open_grievances}</td><td>{item.high_risk} / {item.critical_risk}</td><td>{item.predicted_breaches} predicted · {item.imminent_breaches} imminent · {item.actual_breaches} actual</td><td>{item.finding}<small className="agent5-subline">{item.recommended_action}</small></td></tr>)}</tbody></table></div>:<div className="empty">No historical department cohorts are available for the assigned department.</div>}</div>
+      <div className="panel"><h2>Method and limitations</h2><ul>{data.limitations?.map((item,index)=><li key={index}>{item}</li>)}</ul><div className="muted">Method version: {data.method_version} · Generated: {data.generated_at?new Date(data.generated_at).toLocaleString():"Unavailable"}</div></div>
+    </>}
+  </div>;
 }
 
 function IncidentManagement(){
@@ -407,8 +494,8 @@ function AgentIntelligence(){
   const [latest,setLatest]=useState(null);
   const [report,setReport]=useState(null);
   useEffect(()=>{api("/grievances?page=1&page_size=1").then(d=>{const row=d.items?.[0];if(row)api(`/agent2/decision/${row.grievance_id}`).then(setLatest).catch(()=>setLatest(row.decision||null));}).catch(()=>setLatest(null));api("/agent2/evaluation-report").then(setReport).catch(()=>setReport(null));},[]);
-  const stages=[["1","Intake & Understanding","Implemented"],["2","Decision & Policy Engine","Implemented"],["3","Incident Detection & Clustering","Implemented"],["4","Evidence Verification","Future implementation"],["5","SLA & Escalation","Future implementation"],["6","Resolution & Closure","Future implementation"]];
-  return <div className="content"><h1>AI Agent Intelligence Centre</h1><div className="workflow">{stages.map(([n,t,s],i)=><div className={`stage ${["1","2","3"].includes(n)?"implemented":""}`} key={n}><b>{n}</b><h3>{t}</h3><p>{s}</p>{i<5&&<ChevronRight/>}</div>)}</div><div className="panel"><h2>Agent 1 – Intake Result</h2><div className="agent-grid"><Info label="Intake result" value="Conversational policy-driven intake"/><Info label="Extracted complaint information" value="Original text, language, location, urgency, answers"/><Info label="Identified category" value="Actual V4 category master"/><Info label="Missing information" value="Dynamic required fields"/><Info label="Clarification requirement" value="Category clarification when unclear"/><Info label="Validation result" value="Text, integer, boolean and enum validation"/><Info label="Complaint summary" value="Structured draft shown for review"/><Info label="Citizen confirmation status" value="Pending / confirmed"/><Info label="Handoff status" value="ready_for_agent_2"/><Info label="Agent 2" value="Decision engine implemented"/></div></div><div className="panel"><h2>Agent 2 – Decision Engine</h2>{latest?<div className="decision-panel"><DecisionBadge decision={latest.decision}/><div><b>Latest grievance:</b> {latest.grievance_id||"Unavailable"}</div><div><b>Human review:</b> {latest.human_review_required?"Required":"Not required"}</div><div><b>Auto-processing:</b> {latest.automated_processing_eligible?"Eligible":"Not eligible"}</div><div><b>Auto-close:</b> {latest.auto_close_allowed?"Allowed":"Not allowed"}</div><div><b>Readiness score:</b> {latest.readiness_score}/100</div><div><b>Confidence calibrated:</b> {latest.confidence_calibrated?"Yes":"No"}</div><div><b>Reason codes:</b> {latest.reason_codes?.join(", ")||"None"}</div></div>:<div className="empty">No Agent 2 decision available.</div>}<div className="agent-grid"><Info label="Provider" value={report?.provider||"Unavailable"}/><Info label="Model" value={report?.model||"Unavailable"}/><Info label="Calibration" value={report?.calibration_status||"Not established"}/><Info label="Readiness" value="Rule-based 40/25/20/15"/><Info label="Sensitive invariant" value="Sensitive grievances cannot be automatically closed"/><Info label="Labelled dataset" value={report?.labelled_dataset||"Unavailable"}/><Info label="Measured accuracy" value="Unavailable — no labelled dataset"/><Info label="Current policy categories" value={report?.current_policy_categories??"Unavailable"}/></div></div></div>
+  const stages=[["1","Intake & Understanding","Implemented"],["2","Decision & Policy Engine","Implemented"],["3","Incident Detection & Clustering","Implemented"],["4","Evidence Verification","Future implementation"],["5","SLA & Escalation","Implemented"],["6","Resolution & Closure","Future implementation"]];
+  return <div className="content"><h1>AI Agent Intelligence Centre</h1><div className="workflow">{stages.map(([n,t,s],i)=><div className={`stage ${["1","2","3","5"].includes(n)?"implemented":""}`} key={n}><b>{n}</b><h3>{t}</h3><p>{s}</p>{i<5&&<ChevronRight/>}</div>)}</div><div className="panel"><h2>Agent 1 – Intake Result</h2><div className="agent-grid"><Info label="Intake result" value="Conversational policy-driven intake"/><Info label="Extracted complaint information" value="Original text, language, location, urgency, answers"/><Info label="Identified category" value="Actual V4 category master"/><Info label="Missing information" value="Dynamic required fields"/><Info label="Clarification requirement" value="Category clarification when unclear"/><Info label="Validation result" value="Text, integer, boolean and enum validation"/><Info label="Complaint summary" value="Structured draft shown for review"/><Info label="Citizen confirmation status" value="Pending / confirmed"/><Info label="Handoff status" value="ready_for_agent_2"/><Info label="Agent 2" value="Decision engine implemented"/></div></div><div className="panel"><h2>Agent 2 – Decision Engine</h2>{latest?<div className="decision-panel"><DecisionBadge decision={latest.decision}/><div><b>Latest grievance:</b> {latest.grievance_id||"Unavailable"}</div><div><b>Human review:</b> {latest.human_review_required?"Required":"Not required"}</div><div><b>Auto-processing:</b> {latest.automated_processing_eligible?"Eligible":"Not eligible"}</div><div><b>Auto-close:</b> {latest.auto_close_allowed?"Allowed":"Not allowed"}</div><div><b>Readiness score:</b> {latest.readiness_score}/100</div><div><b>Confidence calibrated:</b> {latest.confidence_calibrated?"Yes":"No"}</div><div><b>Reason codes:</b> {latest.reason_codes?.join(", ")||"None"}</div></div>:<div className="empty">No Agent 2 decision available.</div>}<div className="agent-grid"><Info label="Provider" value={report?.provider||"Unavailable"}/><Info label="Model" value={report?.model||"Unavailable"}/><Info label="Calibration" value={report?.calibration_status||"Not established"}/><Info label="Readiness" value="Rule-based 40/25/20/15"/><Info label="Sensitive invariant" value="Sensitive grievances cannot be automatically closed"/><Info label="Labelled dataset" value={report?.labelled_dataset||"Unavailable"}/><Info label="Measured accuracy" value="Unavailable — no labelled dataset"/><Info label="Current policy categories" value={report?.current_policy_categories??"Unavailable"}/></div></div></div>
 }
 function DecisionBadge({decision}){return <div className={`decision-badge ${decision==="AUTO_PROCESS_ELIGIBLE"?"eligible":decision==="HUMAN_REVIEW_REQUIRED"?"review":"policy"}`}>{decision||"Unavailable"}</div>}
 function Info({label,value}){return <div className="info"><span>{label}</span><b>{value}</b></div>}
