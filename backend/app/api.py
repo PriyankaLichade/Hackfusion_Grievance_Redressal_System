@@ -21,7 +21,7 @@ from app.auth import (
     verify_password,
 )
 from app.models.auth import Citizen, Officer
-from app.models.grievance import Attachment, Grievance
+from app.models.grievance import AgentDecision, Attachment, Grievance
 
 
 router = APIRouter()
@@ -171,6 +171,24 @@ def update_status(grievance_id: str, payload: StatusInput, officer_id: str = Dep
     grievance = db.query(Grievance).filter(Grievance.grievance_id == grievance_id).first()
     if grievance is None:
         raise HTTPException(status_code=404, detail="Grievance not found.")
+    if payload.status == "Resolved":
+        try:
+            agent = ConversationalIntakeAgent(grievance.policy_version)
+            category = agent.get_category(grievance.category_id)
+            raw_sensitive = category.get("sensitive")
+            raw_identity = category.get("identity_hiding")
+            raw_auto = category.get("auto_resolution_allowed")
+            if raw_sensitive is None or raw_identity is None or raw_auto is None or not str(raw_sensitive).strip() or not str(raw_identity).strip() or not str(raw_auto).strip():
+                raise HTTPException(status_code=403, detail="Policy flags unavailable. Human review required.")
+            sensitive = str(raw_sensitive).strip().lower() == "true"
+            identity_hiding = str(raw_identity).strip().lower() == "true"
+            auto_resolution_allowed = str(raw_auto).strip().lower() == "true"
+            if sensitive:
+                raise HTTPException(status_code=403, detail="Sensitive grievances cannot be automatically closed. Human review required.")
+            if identity_hiding:
+                raise HTTPException(status_code=403, detail="Identity-hiding cases require the authorized human-review workflow.")
+        except ValueError as exc:
+            raise HTTPException(status_code=403, detail="Policy unavailable. Human review required.") from exc
     grievance.status = payload.status
     history = grievance.status_history_json or []
     history.append({"status": payload.status, "note": payload.note, "timestamp": datetime.utcnow().isoformat(), "officer_id": officer_id})
@@ -253,6 +271,26 @@ def _attachment(row: Attachment) -> dict:
 
 
 def _serialize(row: Grievance, db: Session | None = None) -> dict:
+    decision_row = db.query(AgentDecision).filter(AgentDecision.grievance_id == row.grievance_id).first() if db else None
+    decision = None
+    if decision_row:
+        decision = {
+            "decision": decision_row.decision,
+            "human_review_required": decision_row.human_review_required,
+            "automated_processing_eligible": decision_row.automated_processing_eligible,
+            "auto_close_allowed": decision_row.auto_close_allowed,
+            "readiness_score": decision_row.readiness_score,
+            "confidence_calibrated": decision_row.confidence_calibrated,
+            "required_fields_complete": decision_row.required_fields_complete,
+            "field_validation_passed": decision_row.field_validation_passed,
+            "unresolved_ambiguity": decision_row.unresolved_ambiguity,
+            "sensitive": decision_row.sensitive,
+            "identity_hiding": decision_row.identity_hiding,
+            "auto_resolution_allowed": decision_row.auto_resolution_allowed,
+            "approved_action": decision_row.approved_action,
+            "reason_codes": decision_row.reason_codes_json,
+            "evaluation": decision_row.evaluation_json,
+        }
     return {
         "id": row.id,
         "grievance_id": row.grievance_id,
@@ -271,5 +309,6 @@ def _serialize(row: Grievance, db: Session | None = None) -> dict:
         "status_history": row.status_history_json,
         "created_at": row.created_at.isoformat(),
         "updated_at": row.updated_at.isoformat(),
-        "attachments": [_attachment(a) for a in db.query(Attachment).filter(Attachment.grievance_id == row.grievance_id).all()] if db else [],
+        "attachments": [_attachment(a) for a in db.query(Attachment).filter(Attachment.grievance_id == row.grievance_id).order_by(Attachment.created_at.asc()).all()] if db else [],
+        "decision": decision,
     }

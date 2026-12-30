@@ -13,8 +13,9 @@ from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.exc import IntegrityError
 
 from app.agents.intake.agent import ConversationalIntakeAgent
+from app.agents.decision_engine import evaluate_grievance
 from app.auth import citizen_identity, get_db
-from app.models.grievance import Attachment, Grievance, IntakeSession
+from app.models.grievance import AgentDecision, Attachment, Grievance, IntakeSession
 
 
 router = APIRouter(prefix="/intake", tags=["intake"])
@@ -795,12 +796,44 @@ def submit(session_id: str, citizen_id: str = Depends(citizen_identity), db: Ses
         handoff_json=deepcopy(handoff),
         status_history_json=[{"status": "Submitted", "timestamp": datetime.utcnow().isoformat()}],
     )
+    decision = evaluate_grievance(
+        state["category_id"],
+        state.get("policy_version", "V4"),
+        state,
+    )
+    decision_row = AgentDecision(
+        grievance_id=grievance_id,
+        policy_version=decision.policy_version,
+        category_id=decision.category_id,
+        decision=decision.decision,
+        human_review_required=decision.human_review_required,
+        automated_processing_eligible=decision.automated_processing_eligible,
+        auto_close_allowed=decision.auto_close_allowed,
+        category_confidence=decision.category_confidence,
+        confidence_calibrated=decision.confidence_calibrated,
+        readiness_score=decision.readiness_score,
+        readiness_score_type=decision.readiness_score_type,
+        required_fields_complete=decision.required_fields_complete,
+        field_validation_passed=decision.field_validation_passed,
+        unresolved_ambiguity=decision.unresolved_ambiguity,
+        sensitive=decision.sensitive,
+        identity_hiding=decision.identity_hiding,
+        auto_resolution_allowed=decision.auto_resolution_allowed,
+        approved_action=decision.approved_action,
+        policy_flags_json=decision.policy_flags,
+        evaluation_json=decision.evaluation,
+        reason_codes_json=decision.reason_codes,
+    )
     db.add(grievance)
+    db.add(decision_row)
     for attachment in db.query(Attachment).filter(Attachment.session_id == session_id, Attachment.grievance_id.is_(None)).all():
         attachment.grievance_id = grievance_id
     state["grievance_id"] = grievance_id
     state["handoff_status"] = "ready_for_agent_2"
+    state["agent2_decision"] = decision.model_dump()
     state["handoff"] = handoff
+    state["handoff"]["status"] = "agent2_evaluated"
+    state["handoff"]["payload"]["agent2_decision"] = decision.model_dump()
     state.setdefault("conversation", []).append({"role": "agent", "text": f"Grievance submitted successfully. ID: {grievance_id}"})
     session.status = "submitted"
     try:

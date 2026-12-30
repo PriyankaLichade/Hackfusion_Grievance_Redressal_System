@@ -56,3 +56,32 @@ class Attachment(Base):
     stored_name: Mapped[str] = mapped_column(String(255), unique=True)
     stored_path: Mapped[str] = mapped_column(String(500))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+
+class AgentDecision(Base):
+    __tablename__ = "agent_decisions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    grievance_id: Mapped[str] = mapped_column(String(32), ForeignKey("grievances.grievance_id"), unique=True, index=True)
+    policy_version: Mapped[str] = mapped_column(String(16))
+    category_id: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    decision: Mapped[str] = mapped_column(String(32))
+    human_review_required: Mapped[bool] = mapped_column()
+    automated_processing_eligible: Mapped[bool] = mapped_column()
+    auto_close_allowed: Mapped[bool] = mapped_column(default=False)
+    category_confidence: Mapped[float | None] = mapped_column(nullable=True)
+    confidence_calibrated: Mapped[bool] = mapped_column(default=False)
+    readiness_score: Mapped[int] = mapped_column()
+    readiness_score_type: Mapped[str] = mapped_column(String(32), default="rule_based")
+    required_fields_complete: Mapped[bool] = mapped_column()
+    field_validation_passed: Mapped[bool] = mapped_column()
+    unresolved_ambiguity: Mapped[bool] = mapped_column()
+    sensitive: Mapped[bool | None] = mapped_column(nullable=True)
+    identity_hiding: Mapped[bool | None] = mapped_column(nullable=True)
+    auto_resolution_allowed: Mapped[bool | None] = mapped_column(nullable=True)
+    approved_action: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    policy_flags_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    evaluation_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    reason_codes_json: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, onupdate=datetime.utcnow)
