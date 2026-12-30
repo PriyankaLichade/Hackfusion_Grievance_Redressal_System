@@ -771,6 +771,7 @@ def submit(session_id: str, citizen_id: str = Depends(citizen_identity), db: Ses
     category = agent.get_category(state["category_id"])
     grievance_id = f"JAN-{datetime.utcnow().strftime('%Y%m%d')}-{session.id[:8].upper()}"
     due_date = datetime.utcnow() + timedelta(days=int(category["sla_days"]))
+    state["language"] = session.language
     structured_snapshot = deepcopy(state)
     handoff = {
         "target_agent": "Agent 2 – Classification & Routing",
@@ -857,6 +858,7 @@ def submit(session_id: str, citizen_id: str = Depends(citizen_identity), db: Ses
     try:
         state["agent4_detection"] = Agent4Service(db).process_grievance(grievance_id)
     except Exception as exc:
+        db.rollback()
         LOGGER.error("Agent 4 post-submission processing failed (%s).", type(exc).__name__)
         state["agent4_detection"] = {
             "status": "DETECTION_UNAVAILABLE",

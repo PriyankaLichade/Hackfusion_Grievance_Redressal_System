@@ -186,7 +186,6 @@ def update_status(grievance_id: str, payload: StatusInput, officer_id: str = Dep
                 raise HTTPException(status_code=403, detail="Policy flags unavailable. Human review required.")
             sensitive = str(raw_sensitive).strip().lower() == "true"
             identity_hiding = str(raw_identity).strip().lower() == "true"
-            auto_resolution_allowed = str(raw_auto).strip().lower() == "true"
             if sensitive:
                 raise HTTPException(status_code=403, detail="Sensitive grievances cannot be automatically closed. Human review required.")
             if identity_hiding:
@@ -204,6 +203,9 @@ def update_status(grievance_id: str, payload: StatusInput, officer_id: str = Dep
         Agent4Service(db).process_pending_notifications(limit=100)
     except Exception as exc:
         LOGGER.error("Grievance status notification publishing failed (%s).", type(exc).__name__)
+    grievance = db.query(Grievance).filter(Grievance.grievance_id == grievance_id).first()
+    if grievance is None:
+        raise HTTPException(status_code=404, detail="Grievance not found.")
     db.refresh(grievance)
     return _serialize(grievance, db)
 

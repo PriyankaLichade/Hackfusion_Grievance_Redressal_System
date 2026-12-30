@@ -827,7 +827,6 @@ class Agent4Service:
                     next_attempt_at=datetime.utcnow(),
                 )
             )
-
     def queue_grievance_status_notification(
         self,
         grievance_id: str,
