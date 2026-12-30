@@ -1,5 +1,7 @@
 import os
 import re
+import logging
+import uuid
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -11,6 +13,7 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.agents.intake.agent import ConversationalIntakeAgent
+from app.agents.incident_detection.service import Agent4Service
 from app.auth import (
     citizen_identity,
     create_token,
@@ -25,6 +28,7 @@ from app.models.grievance import AgentDecision, Attachment, Grievance
 
 
 router = APIRouter()
+LOGGER = logging.getLogger(__name__)
 
 
 class RegisterInput(BaseModel):
@@ -191,9 +195,15 @@ def update_status(grievance_id: str, payload: StatusInput, officer_id: str = Dep
             raise HTTPException(status_code=403, detail="Policy unavailable. Human review required.") from exc
     grievance.status = payload.status
     history = grievance.status_history_json or []
-    history.append({"status": payload.status, "note": payload.note, "timestamp": datetime.utcnow().isoformat(), "officer_id": officer_id})
+    event_id = str(uuid.uuid4())
+    history.append({"status": payload.status, "note": payload.note, "timestamp": datetime.utcnow().isoformat(), "officer_id": officer_id, "event_id": event_id})
     grievance.status_history_json = history
+    Agent4Service(db).queue_grievance_status_notification(grievance_id, event_id)
     db.commit()
+    try:
+        Agent4Service(db).process_pending_notifications(limit=100)
+    except Exception as exc:
+        LOGGER.error("Grievance status notification publishing failed (%s).", type(exc).__name__)
     db.refresh(grievance)
     return _serialize(grievance, db)
 

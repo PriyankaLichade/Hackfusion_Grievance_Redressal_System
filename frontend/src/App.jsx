@@ -10,6 +10,7 @@ import { api, clearSession, downloadAttachment, saveSession } from "./api";
 const officerNav = [
   ["overview", "Command Overview", LayoutDashboard],
   ["grievances", "Grievance Management", ClipboardList],
+  ["incidents", "Incident Management", Activity],
   ["agents", "AI Agent Intelligence", Bot],
   ["evidence", "Evidence Verification", FileCheck2],
   ["duplicates", "Duplicate Detection", Search],
@@ -212,14 +213,159 @@ function EvidenceLink({attachment}) {
   return <div><button type="button" className="evidence-link" onClick={open}>{attachment.kind}: {attachment.original_name}</button>{error&&<span className="evidence-error">{error}</span>}</div>;
 }
 
-function Track({grievances,loading}){return <div className="content"><h1>Track My Complaints</h1>{loading?<div className="empty">Loading…</div>:!grievances.length?<div className="empty">No complaints submitted by your account.</div>:<div className="table-wrap"><table><thead><tr><th>Grievance ID</th><th>Summary</th><th>Category</th><th>Submission Date</th><th>Department</th><th>Status</th><th>Due Date</th><th>Evidence</th><th>Agent 2 Decision</th></tr></thead><tbody>{grievances.map(g=><tr key={g.id}><td>{g.grievance_id}</td><td>{g.original_complaint.slice(0,80)}</td><td>{g.category||"Unavailable"}</td><td>{new Date(g.created_at).toLocaleDateString()}</td><td>{g.department||"Unavailable"}</td><td><span className={`status ${g.status.toLowerCase().replaceAll(" ","-")}`}>{g.status}</span></td><td>{g.due_date?new Date(g.due_date).toLocaleDateString(): "Unavailable"}</td><td>{g.attachments?.length?<div className="evidence-links">{g.attachments.map(a=><EvidenceLink key={a.id} attachment={a}/>)}</div>:<span>No evidence</span>}</td><td>{g.decision?.decision||"Unavailable"}</td></tr>)}</tbody></table></div>}</div>}
+function Track({grievances,loading}){
+  const [incidentDetails,setIncidentDetails]=useState({});
+  useEffect(()=>{
+    let active=true;
+    Promise.all(grievances.map(g=>api(`/agent4/grievances/${encodeURIComponent(g.grievance_id)}/incident`)
+      .then(detail=>[g.grievance_id,detail])
+      .catch(error=>[g.grievance_id,{error:error.message}])))
+      .then(entries=>{if(active)setIncidentDetails(Object.fromEntries(entries));});
+    return()=>{active=false;};
+  },[grievances]);
+  return <div className="content"><h1>Track My Complaints</h1>{loading?<div className="empty">Loading…</div>:!grievances.length?<div className="empty">No complaints submitted by your account.</div>:<>
+    <div className="table-wrap"><table><thead><tr><th>Grievance ID</th><th>Summary</th><th>Category</th><th>Submission Date</th><th>Department</th><th>Grievance Status</th><th>Incident / Incident Status</th><th>Last Update</th><th>Due Date</th><th>Evidence</th><th>Agent 2 Decision</th></tr></thead><tbody>{grievances.map(g=>{const link=incidentDetails[g.grievance_id];return <tr key={g.id}><td>{g.grievance_id}</td><td>{g.original_complaint.slice(0,80)}</td><td>{g.category||"Unavailable"}</td><td>{new Date(g.created_at).toLocaleDateString()}</td><td>{g.department||"Unavailable"}</td><td><span className={`status ${g.status.toLowerCase().replaceAll(" ","-")}`}>{g.status}</span></td><td>{link?.incident?`${link.incident.incident_id} / ${link.incident.status}`:link?.detection_status||"Loading"}</td><td>{new Date(g.updated_at).toLocaleString()}</td><td>{g.due_date?new Date(g.due_date).toLocaleDateString(): "Unavailable"}</td><td>{g.attachments?.length?<div className="evidence-links">{g.attachments.map(a=><EvidenceLink key={a.id} attachment={a}/>)}</div>:<span>No evidence</span>}</td><td>{g.decision?.decision||"Unavailable"}</td></tr>})}</tbody></table></div>
+    <div className="citizen-incident-list"><h2>Incident details and updates</h2>{grievances.map(g=>{const detail=incidentDetails[g.grievance_id];return <section className="panel citizen-incident" key={g.id}><h3>{g.grievance_id}</h3><div><b>Your grievance status:</b> {g.status}</div><div><b>Last update:</b> {new Date(g.updated_at).toLocaleString()}</div>{detail?.incident?<><p>Your complaint is linked to Incident {detail.incident.incident_id}. Your individual grievance reference {g.grievance_id} remains active for tracking.</p><div><b>Incident status:</b> {detail.incident.status}</div>{detail.incident.resolution&&<div><b>Incident resolution:</b> {detail.incident.resolution}</div>}</>:<div className="empty">{detail?.message||detail?.error||"Incident detection is pending; your grievance remains available under its own reference."}</div>}
+      <h4>Individual status history</h4>{g.status_history?.length?<ul>{g.status_history.map((item,index)=><li key={`${item.timestamp||index}-${index}`}><b>{item.timestamp?new Date(item.timestamp).toLocaleString():"Update"}:</b> Grievance {item.status||g.status}{item.incident_status?` · Incident ${item.incident_status}`:""}</li>)}</ul>:<div className="empty">No status history available.</div>}
+      <h4>Notification history</h4>{detail?.notifications?.length?<ul>{detail.notifications.map((item,index)=><li key={`${item.created_at}-${index}`}>{item.event_type}: {item.status==="AVAILABLE"?"Available in-app; not confirmed read":item.status}{item.last_error?` — ${item.last_error}`:""}</li>)}</ul>:<div className="empty">No incident notifications have been recorded.</div>}
+    </section>})}</div>
+  </>}</div>
+}
 
 function OfficerDashboard({onLogout}) {
   const [tab,setTab]=useState("overview");
   const [mobile,setMobile]=useState(false);
   return <div className="app-shell officer-shell"><aside className={`sidebar officer-side ${mobile?"open":""}`}><div className="side-brand">JANSEVA <b>COMMAND</b></div><nav>{officerNav.map(([id,label,Icon])=><button key={id} className={tab===id?"active":""} onClick={()=>{setTab(id);setMobile(false)}}><Icon/> {label}</button>)}</nav><div className="officer-profile"><UserRound/><div><b>{localStorage.getItem("janseva_name")||"Officer"}</b><span>Officer account</span></div></div><button className="logout" onClick={onLogout}><LogOut/>Logout</button></aside>
-    <main><Topbar title={officerNav.find(x=>x[0]===tab)?.[1]} user={localStorage.getItem("janseva_name")}/><button className="menu" onClick={()=>setMobile(!mobile)}><Menu/></button>{tab==="overview"&&<CommandOverview/>}{tab==="grievances"&&<GrievanceManagement/>}{tab==="agents"&&<AgentIntelligence/>}{!["overview","grievances","agents"].includes(tab)&&<Unavailable title={officerNav.find(x=>x[0]===tab)?.[1]}/>}</main>
+    <main>
+      <Topbar title={officerNav.find(x=>x[0]===tab)?.[1]} user={localStorage.getItem("janseva_name")}/>
+      <button className="menu" onClick={()=>setMobile(!mobile)}><Menu/></button>
+      {tab==="overview"&&<CommandOverview/>}
+      {tab==="grievances"&&<GrievanceManagement/>}
+      {tab==="incidents"&&<IncidentManagement/>}
+      {tab==="agents"&&<AgentIntelligence/>}
+      {tab==="duplicates"&&<DuplicateDetection onOpenIncidents={()=>setTab("incidents")}/>}
+      {!["overview","grievances","incidents","agents","duplicates"].includes(tab)&&<Unavailable title={officerNav.find(x=>x[0]===tab)?.[1]}/>}
+    </main>
   </div>
+}
+
+function IncidentManagement(){
+  const [data,setData]=useState({items:[],total:0});
+  const [selected,setSelected]=useState(null);
+  const [detail,setDetail]=useState(null);
+  const [notifications,setNotifications]=useState([]);
+  const [error,setError]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [reason,setReason]=useState("");
+  const [moveGrievanceId,setMoveGrievanceId]=useState("");
+  const [nextStatus,setNextStatus]=useState("");
+  const [resolution,setResolution]=useState("");
+  const load=()=>api("/agent4/incidents").then(setData).catch(e=>setError(e.message));
+  const open=async incidentId=>{
+    setSelected(incidentId);setDetail(null);setError("");
+    try{
+      const [incident,delivery]=await Promise.all([
+        api(`/agent4/incidents/${encodeURIComponent(incidentId)}`),
+        api(`/agent4/incidents/${encodeURIComponent(incidentId)}/notifications`),
+      ]);
+      setDetail(incident);setNotifications(delivery.items||[]);setNextStatus(incident.status);
+    }catch(e){setError(e.message);}
+  };
+  useEffect(()=>{load();},[]);
+  const associate=async(grievanceId,approve)=>{
+    if(!reason.trim()){setError("Enter a review reason before changing an association.");return;}
+    setBusy(true);setError("");
+    try{
+      const path=approve?"associate":"remove-association";
+      await api(`/agent4/incidents/${encodeURIComponent(selected)}/${path}`,{method:"POST",body:JSON.stringify({grievance_id:grievanceId,reason})});
+      setReason("");await load();await open(selected);
+    }catch(e){setError(e.message);}finally{setBusy(false);}
+  };
+  const updateStatus=async()=>{
+    if(!selected||!nextStatus)return;
+    setBusy(true);setError("");
+    try{
+      await api(`/agent4/incidents/${encodeURIComponent(selected)}/status`,{method:"PATCH",body:JSON.stringify({status:nextStatus,resolution:resolution||null})});
+      await load();await open(selected);
+    }catch(e){setError(e.message);}finally{setBusy(false);}
+  };
+  const retry=async()=>{
+    setBusy(true);setError("");
+    try{await api("/agent4/notifications/retry",{method:"POST"});await open(selected);}
+    catch(e){setError(e.message);}finally{setBusy(false);}
+  };
+  const activeRows=detail?.grievances?.filter(g=>g.active||g.association_status==="PENDING_REVIEW")||[];
+  return <div className="content"><h1>Incident Management</h1><p className="muted">Incidents group related reports; every grievance remains an independent, trackable record.</p>{error&&<div className="alert error">{error}</div>}
+    <div className="incident-layout"><div className="panel incident-list"><h2>Root incidents ({data.total})</h2>{data.items.length?data.items.map(item=><button key={item.incident_id} className={`incident-row ${selected===item.incident_id?"selected":""}`} onClick={()=>open(item.incident_id)}><b>{item.incident_id}</b><span>{item.title}</span><small>{item.status} · {item.grievance_count} reports{item.review_count?` · ${item.review_count} for review`:""}</small></button>):<div className="empty">No incidents have been created.</div>}</div>
+      <div className="panel incident-detail">{!selected?<div className="empty">Select an incident to inspect its reports and history.</div>:!detail?<div className="empty">Loading incident…</div>:<>
+        <div className="incident-title"><div><h2>{detail.incident_id}</h2><div>{detail.category||"Category unavailable"} · {detail.location||"Location unavailable"}</div></div><span className="status">{detail.status}</span></div>
+        <p>{detail.normalized_issue_description||"Restricted complaint details. Authorized human review is required."}</p>
+        <div className="agent4-score"><b>Clustering method:</b> {detail.clustering_method} · <b>Score:</b> {detail.confidence_score??"Not scored"} <span className="muted">(heuristic, not a probability)</span></div>
+        <div className="incident-status-form"><label>Incident status<select value={nextStatus} onChange={e=>setNextStatus(e.target.value)}>{["OPEN","INVESTIGATING","IN_PROGRESS","RESOLVED","CLOSED","REOPENED"].map(s=><option key={s}>{s}</option>)}</select></label><label>Resolution note<input value={resolution} onChange={e=>setResolution(e.target.value)} placeholder="Required to resolve"/></label><button disabled={busy||nextStatus===detail.status} onClick={updateStatus}>Update incident</button></div>
+        <div className="incident-review-form"><h3>Associate or move a grievance</h3><input value={moveGrievanceId} onChange={e=>setMoveGrievanceId(e.target.value)} placeholder="Grievance reference"/><input value={reason} onChange={e=>setReason(e.target.value)} placeholder="Reason for this officer action"/><button disabled={busy||!moveGrievanceId.trim()} onClick={async()=>{await associate(moveGrievanceId.trim(),true);setMoveGrievanceId("");}}>Move / associate</button></div>
+        <h3>Associated and proposed grievances ({detail.grievance_count})</h3>{activeRows.length?activeRows.map(g=><article className="incident-report" key={`${g.grievance_id}-${g.association_status}`}><div className="incident-report-head"><b>{g.grievance_id}</b><span>{g.active?"Active association":g.association_status}</span></div><p>{g.privacy_restricted?"Restricted complaint details. Authorized human review is required.":g.original_complaint||"Complaint description unavailable."}</p><div><b>Grievance status:</b> {g.status} · <b>Submitted:</b> {new Date(g.created_at).toLocaleString()}</div><div><b>Association rationale:</b> {g.association_reason}</div>{g.evidence&&Object.keys(g.evidence).length>0&&<div className="factor-evidence"><b>Factor scores:</b> Semantic {g.evidence.semantic_score??"—"} · Geographic {g.evidence.geographic_score??"—"} · Temporal {g.evidence.temporal_score??"—"} · Category {g.evidence.category_compatibility_score??"—"} · Combined {g.evidence.score??"—"} <span className="muted">(not calibrated)</span></div>}
+          {g.association_status==="PENDING_REVIEW"?<div className="actions"><button disabled={busy} onClick={()=>associate(g.grievance_id,true)}>Approve association</button><button disabled={busy} onClick={()=>associate(g.grievance_id,false)}>Reject proposal</button></div>:g.active&&<button disabled={busy} onClick={()=>associate(g.grievance_id,false)}>Remove association</button>}
+        </article>):<div className="empty">No active or proposed grievance associations.</div>}
+        <h3>Individual status histories</h3>{detail.grievances.map(g=><details key={`history-${g.grievance_id}`}><summary>{g.grievance_id} · {g.status}</summary><ul>{(g.status_history||[]).map((item,index)=><li key={`${item.timestamp||index}-${index}`}>{item.timestamp?new Date(item.timestamp).toLocaleString():"Update"}: Grievance {item.status}{item.incident_status?` / Incident ${item.incident_status}`:""}</li>)}</ul></details>)}
+        <h3>Notification delivery</h3><button disabled={busy} onClick={retry}>Retry failed notifications</button>{notifications.length?<ul>{notifications.map((item,index)=><li key={`${item.grievance_id}-${item.event_type}-${index}`}>{item.grievance_id}: {item.event_type} — {item.delivery_status} · attempts {item.attempts}{item.last_error?` · ${item.last_error}`:""}</li>)}</ul>:<div className="empty">No notification events recorded.</div>}
+        <p className="muted">Incident status changes are recorded per grievance. Individual grievance statuses are not automatically changed or closed.</p>
+      </>}</div>
+    </div>
+  </div>;
+}
+
+function DuplicateDetection({onOpenIncidents}){
+  const [summary,setSummary]=useState(null);
+  const [matches,setMatches]=useState([]);
+  const [loading,setLoading]=useState(true);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [batchResult,setBatchResult]=useState(null);
+  const load=async()=>{
+    setLoading(true);setError("");
+    try{
+      const [counts,incidents]=await Promise.all([
+        api("/agent4/detections/summary"),
+        api("/agent4/incidents?limit=100"),
+      ]);
+      const candidates=(incidents.items||[]).filter(item=>item.grievance_count>1||item.review_count>0);
+      const details=await Promise.all(candidates.map(async item=>{
+        try{return {item,detail:await api(`/agent4/incidents/${encodeURIComponent(item.incident_id)}`)};}
+        catch(e){return {item,error:e.message};}
+      }));
+      setSummary(counts);setMatches(details);
+    }catch(e){setError(e.message);}
+    finally{setLoading(false);}
+  };
+  useEffect(()=>{load();},[]);
+  const analyzeExisting=async()=>{
+    setBusy(true);setError("");setBatchResult(null);
+    try{setBatchResult(await api("/agent4/detections/backfill?limit=25",{method:"POST"}));await load();}
+    catch(e){setError(e.message);}
+    finally{setBusy(false);}
+  };
+  const retryUnavailable=async()=>{
+    setBusy(true);setError("");
+    try{setBatchResult(await api("/agent4/detections/retry",{method:"POST"}));await load();}
+    catch(e){setError(e.message);}
+    finally{setBusy(false);}
+  };
+  return <div className="content"><h1>Duplicate Detection</h1><p className="muted">Review related grievances grouped by incident. Medium-confidence matches remain proposals until an officer reviews them; original grievance records are never merged.</p>
+    {error&&<div className="alert error">{error}</div>}
+    {summary&&<div className="kpi-grid"><Kpi label="Related incident groups" value={summary.multi_grievance_incidents}/><Kpi label="Proposals for review" value={summary.pending_association_proposals}/><Kpi label="Existing cases to analyze" value={summary.unprocessed_grievances}/><Kpi label="Detection retries available" value={summary.detection_unavailable}/></div>}
+    <div className="actions"><button disabled={busy||!summary?.unprocessed_grievances} onClick={analyzeExisting}>{busy?"Analyzing…":"Analyze existing grievances"}</button>{summary?.detection_unavailable>0&&<button disabled={busy} onClick={retryUnavailable}>Retry unavailable detections</button>}<button onClick={onOpenIncidents}>Open Incident Management</button><button disabled={loading||busy} onClick={load}>Refresh</button></div>
+    {batchResult&&<div className="panel"><b>Analysis batch:</b> {batchResult.considered??batchResult.completed??0} considered · {batchResult.completed??0} completed · {batchResult.failed??0} unavailable{batchResult.remaining!==undefined?` · ${batchResult.remaining} remaining`:""}</div>}
+    {loading&&!summary?<div className="empty">Loading duplicate-detection data…</div>:!error&&summary&&<div className="panel"><h2>Related incident groups</h2>{matches.length?matches.map(({item,detail,error:detailError})=><section className="incident-report" key={item.incident_id}>
+      <div className="incident-title"><div><h3>{item.incident_id}</h3><span>{item.category||"Category unavailable"} · {item.location||"Location unavailable"}</span></div><span className="status">{item.status}</span></div>
+      <div><b>{item.grievance_count}</b> active reports{item.review_count?` · ${item.review_count} proposal(s) awaiting review`:""}</div>
+      {detailError?<div className="alert error">{detailError}</div>:detail?.grievances?.filter(g=>g.active||g.association_status==="PENDING_REVIEW").map(g=><article className="incident-report" key={`${g.grievance_id}-${g.association_status}`}>
+        <div className="incident-report-head"><b>{g.grievance_id}</b><span>{g.active?"Active report":"Pending officer review"}</span></div>
+        <p>{g.privacy_restricted?"Complaint details are restricted for privacy review.":g.original_complaint||"Complaint description unavailable."}</p>
+        <div><b>Grievance status:</b> {g.status} · <b>Association reason:</b> {g.association_reason}</div>
+        {g.evidence&&Object.keys(g.evidence).length>0&&<div className="factor-evidence"><b>Evidence factors:</b> Semantic {g.evidence.semantic_score??"—"} · Geographic {g.evidence.geographic_score??"—"} · Temporal {g.evidence.temporal_score??"—"} · Category {g.evidence.category_compatibility_score??"—"} <span className="muted">(heuristic, not a probability)</span></div>}
+      </article>)}
+    </section>):<div className="empty">{summary.unprocessed_grievances>0?"No related groups yet. Analyze existing grievances above to evaluate cases submitted before incident detection was enabled.":"No multi-grievance incident groups or pending duplicate proposals were found."}</div>}</div>}
+  </div>;
 }
 
 function CommandOverview(){
@@ -261,8 +407,8 @@ function AgentIntelligence(){
   const [latest,setLatest]=useState(null);
   const [report,setReport]=useState(null);
   useEffect(()=>{api("/grievances?page=1&page_size=1").then(d=>{const row=d.items?.[0];if(row)api(`/agent2/decision/${row.grievance_id}`).then(setLatest).catch(()=>setLatest(row.decision||null));}).catch(()=>setLatest(null));api("/agent2/evaluation-report").then(setReport).catch(()=>setReport(null));},[]);
-  const stages=[["1","Intake & Understanding","Implemented"],["2","Decision & Policy Engine","Implemented"],["3","Duplicate Detection","Future implementation"],["4","Evidence Verification","Future implementation"],["5","SLA & Escalation","Future implementation"],["6","Resolution & Closure","Future implementation"]];
-  return <div className="content"><h1>AI Agent Intelligence Centre</h1><div className="workflow">{stages.map(([n,t,s],i)=><div className={`stage ${n==="1"||n==="2"?"implemented":""}`} key={n}><b>{n}</b><h3>{t}</h3><p>{s}</p>{i<5&&<ChevronRight/>}</div>)}</div><div className="panel"><h2>Agent 1 – Intake Result</h2><div className="agent-grid"><Info label="Intake result" value="Conversational policy-driven intake"/><Info label="Extracted complaint information" value="Original text, language, location, urgency, answers"/><Info label="Identified category" value="Actual V4 category master"/><Info label="Missing information" value="Dynamic required fields"/><Info label="Clarification requirement" value="Category clarification when unclear"/><Info label="Validation result" value="Text, integer, boolean and enum validation"/><Info label="Complaint summary" value="Structured draft shown for review"/><Info label="Citizen confirmation status" value="Pending / confirmed"/><Info label="Handoff status" value="ready_for_agent_2"/><Info label="Agent 2" value="Decision engine implemented"/></div></div><div className="panel"><h2>Agent 2 – Decision Engine</h2>{latest?<div className="decision-panel"><DecisionBadge decision={latest.decision}/><div><b>Latest grievance:</b> {latest.grievance_id||"Unavailable"}</div><div><b>Human review:</b> {latest.human_review_required?"Required":"Not required"}</div><div><b>Auto-processing:</b> {latest.automated_processing_eligible?"Eligible":"Not eligible"}</div><div><b>Auto-close:</b> {latest.auto_close_allowed?"Allowed":"Not allowed"}</div><div><b>Readiness score:</b> {latest.readiness_score}/100</div><div><b>Confidence calibrated:</b> {latest.confidence_calibrated?"Yes":"No"}</div><div><b>Reason codes:</b> {latest.reason_codes?.join(", ")||"None"}</div></div>:<div className="empty">No Agent 2 decision available.</div>}<div className="agent-grid"><Info label="Provider" value={report?.provider||"Unavailable"}/><Info label="Model" value={report?.model||"Unavailable"}/><Info label="Calibration" value={report?.calibration_status||"Not established"}/><Info label="Readiness" value="Rule-based 40/25/20/15"/><Info label="Sensitive invariant" value="Sensitive grievances cannot be automatically closed"/><Info label="Labelled dataset" value={report?.labelled_dataset||"Unavailable"}/><Info label="Measured accuracy" value="Unavailable — no labelled dataset"/><Info label="Current policy categories" value={report?.current_policy_categories??"Unavailable"}/></div></div></div>
+  const stages=[["1","Intake & Understanding","Implemented"],["2","Decision & Policy Engine","Implemented"],["3","Incident Detection & Clustering","Implemented"],["4","Evidence Verification","Future implementation"],["5","SLA & Escalation","Future implementation"],["6","Resolution & Closure","Future implementation"]];
+  return <div className="content"><h1>AI Agent Intelligence Centre</h1><div className="workflow">{stages.map(([n,t,s],i)=><div className={`stage ${["1","2","3"].includes(n)?"implemented":""}`} key={n}><b>{n}</b><h3>{t}</h3><p>{s}</p>{i<5&&<ChevronRight/>}</div>)}</div><div className="panel"><h2>Agent 1 – Intake Result</h2><div className="agent-grid"><Info label="Intake result" value="Conversational policy-driven intake"/><Info label="Extracted complaint information" value="Original text, language, location, urgency, answers"/><Info label="Identified category" value="Actual V4 category master"/><Info label="Missing information" value="Dynamic required fields"/><Info label="Clarification requirement" value="Category clarification when unclear"/><Info label="Validation result" value="Text, integer, boolean and enum validation"/><Info label="Complaint summary" value="Structured draft shown for review"/><Info label="Citizen confirmation status" value="Pending / confirmed"/><Info label="Handoff status" value="ready_for_agent_2"/><Info label="Agent 2" value="Decision engine implemented"/></div></div><div className="panel"><h2>Agent 2 – Decision Engine</h2>{latest?<div className="decision-panel"><DecisionBadge decision={latest.decision}/><div><b>Latest grievance:</b> {latest.grievance_id||"Unavailable"}</div><div><b>Human review:</b> {latest.human_review_required?"Required":"Not required"}</div><div><b>Auto-processing:</b> {latest.automated_processing_eligible?"Eligible":"Not eligible"}</div><div><b>Auto-close:</b> {latest.auto_close_allowed?"Allowed":"Not allowed"}</div><div><b>Readiness score:</b> {latest.readiness_score}/100</div><div><b>Confidence calibrated:</b> {latest.confidence_calibrated?"Yes":"No"}</div><div><b>Reason codes:</b> {latest.reason_codes?.join(", ")||"None"}</div></div>:<div className="empty">No Agent 2 decision available.</div>}<div className="agent-grid"><Info label="Provider" value={report?.provider||"Unavailable"}/><Info label="Model" value={report?.model||"Unavailable"}/><Info label="Calibration" value={report?.calibration_status||"Not established"}/><Info label="Readiness" value="Rule-based 40/25/20/15"/><Info label="Sensitive invariant" value="Sensitive grievances cannot be automatically closed"/><Info label="Labelled dataset" value={report?.labelled_dataset||"Unavailable"}/><Info label="Measured accuracy" value="Unavailable — no labelled dataset"/><Info label="Current policy categories" value={report?.current_policy_categories??"Unavailable"}/></div></div></div>
 }
 function DecisionBadge({decision}){return <div className={`decision-badge ${decision==="AUTO_PROCESS_ELIGIBLE"?"eligible":decision==="HUMAN_REVIEW_REQUIRED"?"review":"policy"}`}>{decision||"Unavailable"}</div>}
 function Info({label,value}){return <div className="info"><span>{label}</span><b>{value}</b></div>}

@@ -1,5 +1,6 @@
 from copy import deepcopy
 from datetime import datetime, timedelta
+import logging
 import os
 import re
 import uuid
@@ -15,11 +16,13 @@ from sqlalchemy.exc import IntegrityError
 from app.agents.intake.agent import ConversationalIntakeAgent
 from app.agents.case_memory.service import CaseMemoryService
 from app.agents.decision_engine import evaluate_grievance
+from app.agents.incident_detection.service import Agent4Service
 from app.auth import citizen_identity, get_db
 from app.models.grievance import AgentDecision, Attachment, Grievance, IntakeSession
 
 
 router = APIRouter(prefix="/intake", tags=["intake"])
+LOGGER = logging.getLogger(__name__)
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 UPLOAD_ROOT = Path(os.getenv("UPLOAD_ROOT", str(BACKEND_ROOT / "uploads")))
@@ -851,4 +854,14 @@ def submit(session_id: str, citizen_id: str = Depends(citizen_identity), db: Ses
         state["handoff"] = deepcopy(existing.handoff_json)
         session.status = "submitted"
         _save(db, session, state, "submitted")
+    try:
+        state["agent4_detection"] = Agent4Service(db).process_grievance(grievance_id)
+    except Exception as exc:
+        LOGGER.error("Agent 4 post-submission processing failed (%s).", type(exc).__name__)
+        state["agent4_detection"] = {
+            "status": "DETECTION_UNAVAILABLE",
+            "incident_id": None,
+            "review_required": True,
+            "message": "Incident detection is temporarily unavailable. The grievance was saved and can be retried.",
+        }
     return _response(session, state, f"Grievance submitted successfully. ID: {grievance_id}")

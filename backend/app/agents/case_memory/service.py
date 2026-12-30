@@ -3,8 +3,10 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
 from typing import Any
 
+import numpy as np
 from sentence_transformers import SentenceTransformer
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
@@ -19,6 +21,7 @@ EMBEDDING_VERSION = "e5-base-v1"
 EXPECTED_DIMENSION = 768
 
 _model = None
+_model_lock = threading.Lock()
 _case_memory_engine = None
 _case_memory_session_factory = None
 
@@ -26,8 +29,34 @@ _case_memory_session_factory = None
 def _get_model() -> SentenceTransformer:
     global _model
     if _model is None:
-        _model = SentenceTransformer(MODEL_NAME, device="cpu")
+        with _model_lock:
+            if _model is None:
+                _model = SentenceTransformer(MODEL_NAME, device="cpu")
     return _model
+
+
+def encode_query_embeddings(complaints: list[str]) -> np.ndarray:
+    """Encode pairwise incident-comparison texts using the shared E5 model."""
+    if not complaints or any(not isinstance(item, str) or not item.strip() for item in complaints):
+        raise ValueError("At least one non-empty complaint is required.")
+    vectors = np.asarray(
+        _get_model().encode(
+            ["query: " + complaint.strip() for complaint in complaints],
+            normalize_embeddings=True,
+            convert_to_numpy=True,
+        ),
+        dtype=np.float32,
+    )
+    if vectors.shape != (len(complaints), EXPECTED_DIMENSION):
+        raise ValueError(
+            f"Expected {len(complaints)} embeddings with {EXPECTED_DIMENSION} dimensions."
+        )
+    if not np.isfinite(vectors).all():
+        raise ValueError("Embedding output contains non-finite values.")
+    norms = np.linalg.norm(vectors, axis=1)
+    if not np.allclose(norms, 1.0, atol=1e-3):
+        raise ValueError("Embedding output is not normalized.")
+    return vectors
 
 
 def _get_case_memory_session() -> Session | None:
